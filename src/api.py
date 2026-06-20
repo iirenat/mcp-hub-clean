@@ -11,9 +11,7 @@ import json
 import os
 import sys
 
-# Stripe
-import stripe
-stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
+import sys
 
 # Добавляем src в путь
 sys.path.insert(0, os.path.dirname(__file__))
@@ -584,40 +582,24 @@ async def get_plans():
 
 @app.post("/api/checkout")
 async def create_checkout(req: CheckoutRequest):
-    """Создаёт Stripe Checkout Session."""
+    """Перенаправляет на Stripe Payment Link."""
     if req.plan not in PLANS:
         raise HTTPException(status_code=400, detail="Invalid plan")
     
     plan = PLANS[req.plan]
     
-    # Для бесплатного тарифа — просто регистрируем
     if plan["price"] == 0:
         return {"status": "free", "plan": req.plan, "message": "Free plan activated!"}
     
-    # Создаём Stripe Checkout Session
-    try:
-        checkout_session = stripe.checkout.Session.create(
-            payment_method_types=["card"],
-            line_items=[{
-                "price_data": {
-                    "currency": "usd",
-                    "product_data": {
-                        "name": f"MCP Hub — {plan['name']}",
-                        "description": plan["description"],
-                    },
-                    "unit_amount": int(plan["price"] * 100),  # В центах
-                    "recurring": {"interval": "month"},
-                },
-                "quantity": 1,
-            }],
-            mode="subscription",
-            success_url=f"https://srv-d8r907e7r5hc73e2sngg.onrender.com/?success=true&plan={req.plan}",
-            cancel_url="https://srv-d8r907e7r5hc73e2sngg.onrender.com/?canceled=True",
-            customer_email=req.email,
-        )
-        return {"checkout_url": checkout_session.url, "session_id": checkout_session.id}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Stripe error: {str(e)}")
+    # TODO: Здесь будет Stripe Payment Link
+    # Пока — сообщение что оплата скоро будет доступна
+    return {
+        "status": "coming_soon",
+        "plan": req.plan,
+        "amount": plan["price"],
+        "message": "Payment integration coming soon. Please contact us for early access.",
+        "contact": "mcp-hub@example.com"
+    }
 
 @app.get("/health")
 async def health():
